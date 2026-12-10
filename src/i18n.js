@@ -11,6 +11,7 @@ function tr(s){ if (P.lang !== 'nl' || s == null) return s; const raw = String(s
   if (v == null){ const [k, vals] = i18nKey(core); const t = NL[k]; if (t != null){ const q = { '#':vals.filter((x, i) => /^\d/.test(x)), D:[], M:[] }; let n = 0, d = 0, m = 0;
       const days = []; const mons = []; core.replace(I18N_RX, (x, dd, mo) => { if (dd) days.push(I18N_DAYS[dd]); else if (mo) mons.push(I18N_MONS[mo]); return x; });
       v = t.replace(/§D|§M|#/g, x => x === '#' ? (q['#'][n++] ?? '#') : x === '§D' ? (days[d++] ?? '') : (mons[m++] ?? '')); } }
+  if (v == null && !tr.inner) v = i18nAp(core);
   if (v == null && !tr.inner){ for (const [pe, pn] of [['Source: ', 'Bron: '], ['Affects: ', 'Betreft: ']]) if (core.startsWith(pe)){ tr.inner = true; const r = tr(core.slice(pe.length)); tr.inner = false; v = pn + r; break; } }
   if (v == null && !tr.inner){ for (const k of Object.keys(TOPICS).sort((a, b) => TOPICS[b].name.length - TOPICS[a].name.length)){ const t = TOPICS[k]; if (!core.includes(t.name) || core === t.name) continue; tr.inner = true; const x = tr(core.split(t.name).join('‹N›')); tr.inner = false; if (x !== core.split(t.name).join('‹N›')){ tr.inner = true; const nm = t.custom ? t.name : tr(t.name); tr.inner = false; v = x.split('‹N›').join(nm); break; } } }
   if (v == null){ for (const [pe, pn] of [['Change prepared as a draft in WordPress: ', 'Wijziging als concept in WordPress klaargezet: '], ['One answer first: ', 'Eerst één antwoord: '], ['Preview line: ', 'Voorvertoning: '], ['+ ', '+ '], ['Remove ', '']]) if (core.startsWith(pe) && core.length > pe.length){ const r = tr(core.slice(pe.length)); if (r !== core.slice(pe.length) || pe !== '+ '){ v = pe === 'Remove ' ? r + ' verwijderen' : pn + r; break; } } }
@@ -30,3 +31,34 @@ for (const k in NL_KW) if (TOPICS[k]) TOPICS[k].kw = TOPICS[k].kw.concat(NL_KW[k
 Object.assign(CH_KW, { social:CH_KW.social.concat(['bericht']), newsletter:CH_KW.newsletter.concat(['nieuwsbrief']), inhouse:CH_KW.inhouse.concat(['tafelkaart','scherm','affiche','lift','kamerkaart','menukaart']), motion:CH_KW.motion.concat(['filmpje']), website:CH_KW.website.concat(['pagina','artikel']), offers:CH_KW.offers.concat(['aanbieding','arrangement','pakket','alles voor']) });
 /* The sidebar is static HTML: it keeps its English in data-en and switches with the language. */
 function i18nShell(){ for (const el of document.querySelectorAll('#newbtn, .v-side-note, a.ztech')){ if (el.dataset.en == null) el.dataset.en = el.textContent; el.textContent = tr(el.dataset.en); } }
+
+/* Approvals: sentences built from role names. Role names stay as they are, the rest is translated. */
+const AP_R = '(Marketing|F&B Manager|Operations Manager|Revenue Manager|Sales & Events)';
+const apThen = x => x.split(', then ').join(', daarna ');
+const AP_NL = [
+  [new RegExp('^(.+) after ' + AP_R + '((?:, then ' + AP_R + ')*)$'), m => tr(m[1]) + ' na ' + m[2] + apThen(m[3])],
+  [new RegExp('^Waiting for ' + AP_R + ' · view$'), m => 'Wacht op ' + m[1] + ' · bekijken'],
+  [new RegExp('^Waiting for ' + AP_R + '\\. You are viewing as ' + AP_R + '\\.$'), m => 'Wacht op ' + m[1] + '. Je kijkt als ' + m[2] + '.'],
+  [new RegExp('^waiting for ' + AP_R + '$'), m => 'wacht op ' + m[1]],
+  [new RegExp('^Change requested by ' + AP_R + '(?:: «(.*)»)?$'), m => 'Wijziging gevraagd door ' + m[1] + (m[2] != null ? ': «' + m[2] + '»' : '')],
+  [new RegExp('^Sent to ' + AP_R + '\\.(?: Then (.+)\\.)? They get it by email and in Teams\\.$'), m => 'Verstuurd naar ' + m[1] + '.' + (m[2] ? ' Daarna ' + apThen(m[2]) + '.' : '') + ' Ze krijgen het per e-mail en in Teams.'],
+  [new RegExp('^Viewing as ' + AP_R + '$'), m => 'Je kijkt als ' + m[1]],
+  [new RegExp('^(Approved|Checked) by ' + AP_R + '(?: · (.*))?$'), m => (m[1] === 'Approved' ? 'Goedgekeurd door ' : 'Gecontroleerd door ') + m[2] + (m[3] ? ' · ' + tr(m[3]) : '')],
+  [new RegExp('^(Checked|Approved)\\. Next: ' + AP_R + '\\.$'), m => (m[1] === 'Approved' ? 'Goedgekeurd' : 'Gecontroleerd') + '. Volgende: ' + m[2] + '.'],
+  [/^Approved\. (.+)\.$/, m => 'Goedgekeurd. ' + tr(m[1]) + '.'],
+  [new RegExp('^Eadem applied: (.+)\\. Sent back to ' + AP_R + '$'), m => 'Eadem heeft toegepast: ' + m[1].split(', ').map(x => tr(x)).join(', ') + '. Teruggestuurd naar ' + m[2]],
+  [new RegExp('^Sent back unchanged to ' + AP_R + '$'), m => 'Ongewijzigd teruggestuurd naar ' + m[1]],
+  [new RegExp('^Eadem applied the change\\. Back to ' + AP_R + '\\.$'), m => 'Eadem heeft de wijziging toegepast. Terug naar ' + m[1] + '.'],
+  [new RegExp('^Sent back to ' + AP_R + '\\.$'), m => 'Teruggestuurd naar ' + m[1] + '.'],
+  [new RegExp('^Reminder sent to ' + AP_R + ' by email and in Teams\\.$'), m => 'Herinnering verstuurd naar ' + m[1] + ' per e-mail en in Teams.'],
+  [new RegExp('^Rule (on|off|added): (.+) → ' + AP_R + ' (checks|approves)\\.( They are no longer asked\\.)?$'), m => ({ on:'Regel aan: ', off:'Regel uit: ', added:'Regel toegevoegd: ' })[m[1]] + tr(m[2]) + ' → ' + m[3] + (m[4] === 'checks' ? ' controleert.' : ' keurt goed.') + (m[5] ? ' Die krijgt het niet meer.' : '')],
+  [new RegExp('^→ ' + AP_R + ' (checks the content|approves)( · switched off)?$'), m => '→ ' + m[1] + (m[2] === 'approves' ? ' keurt goed' : ' controleert de inhoud') + (m[3] ? ' · uitgezet' : '')],
+  [new RegExp('^([✓●○]) ' + AP_R + ' (checks|approves)$'), m => m[1] + ' ' + m[2] + (m[3] === 'checks' ? ' controleert' : ' keurt goed')],
+  [new RegExp('^' + AP_R + ' (checked|approved)$'), m => m[1] + (m[2] === 'checked' ? ' gecontroleerd' : ' goedgekeurd')],
+  [/^Then: (.+)$/, m => 'Daarna: ' + tr(m[1])],
+  [/^Approved · (.+)$/, m => 'Goedgekeurd · ' + tr(m[1])],
+  [/^Scheduled for (.+)$/, m => 'Ingepland voor ' + tr(m[1])],
+  [/^! (.+): not known yet, marked yellow$/, m => '! ' + tr(m[1]) + ': nog niet bekend, geel gemarkeerd'],
+  [/^(.+): you check the content\.$/, m => tr(m[1]) + ': jij controleert de inhoud.'],
+  [/^(.+): you give the final approval\.$/, m => tr(m[1]) + ': jij geeft de laatste goedkeuring.'] ];
+function i18nAp(core){ for (const [rx, f] of AP_NL){ const m = core.match(rx); if (m){ tr.inner = true; try { return f(m); } finally { tr.inner = false; } } } return null; }

@@ -4,7 +4,7 @@ import pathlib, re
 S = pathlib.Path(__file__).parent / 'src'; D = pathlib.Path(__file__).parent / 'dist'
 r = lambda n: (S / n).read_text()
 svg = lambda n: re.sub(r'\s*\n\s*', '', r(n)).replace('`', '')
-js = '\n'.join([r('qrcode.js'), 'const LOGO_SVG = `' + svg('logo.svg') + '`;', 'const FINCH_SVG = `' + svg('finch.svg') + '`;', r('data.js'), r('pieces.js'), r('app1.js'), r('i18n.js'), r('app2.js')])
+js = '\n'.join([r('qrcode.js'), 'const LOGO_SVG = `' + svg('logo.svg') + '`;', 'const FINCH_SVG = `' + svg('finch.svg') + '`;', r('data.js'), r('pieces.js'), r('app1.js'), r('approvals.js'), r('i18n.js'), r('app2.js')])
 assert '</script' not in js
 icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Crect width='72' height='72' rx='18' fill='%231C1C1A'/%3E%3Ctext x='36' y='47' text-anchor='middle' font-family='Satoshi,Helvetica,Arial,sans-serif' font-weight='700' font-size='34' letter-spacing='-1.5' fill='%23fff'%3Ee_%3C/text%3E%3C/svg%3E"
 import json

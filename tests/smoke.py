@@ -6,11 +6,12 @@ ROOT = str(pathlib.Path(__file__).parent.parent / 'dist'); PORT = '8813'
 SNAP = "() => document.getElementById('app').innerHTML + '|' + document.getElementById('pv').innerHTML + '|' + location.hash + '|' + [...document.querySelectorAll('textarea,input:not([type=file])')].map(e => e.value).join('~')"
 LIST = "() => [...document.querySelectorAll('#app [data-a], #pv [data-a], #app a[href^=\"#\"]')].filter(e => e.offsetParent !== null && !e.disabled).map((e, i) => ({ i, a: e.dataset.a || 'link', v: e.dataset.v || e.getAttribute('href') || '', t: (e.textContent || '').trim().slice(0, 40), pressed: e.getAttribute('aria-pressed') }))"
 # states: route + setup clicks (selector, wait ms)
+RFB = ('[data-a=role][data-v=fb]', 300); ROPS = ('[data-a=role][data-v=ops]', 300); OPEN1 = ('.v-rvstart [data-a=apopen]', 300)
 STATES = [('start', []), ('offers', []), ('offers', [('[data-a=demo][data-v="offers:1"]', 420)]), ('offers', [('[data-a=demo][data-v="offers:1"]', 420), ('.v-opt >> nth=0', 420)]), ('offers', [('[data-a=demo][data-v="offers:2"]', 420), ('.v-opt >> nth=0', 420), ('[data-a=ofedit]', 250)]),
-  ('offers', [('[data-a=demo][data-v="offers:1"]', 420), ('.v-opt >> nth=0', 420), ('[data-a=ofedit]', 250), ('[data-a=ofdraft]', 250), ('[data-a=ofmore]', 250)]),
-  ('social', []), ('social', [('[data-a=demo][data-v$=":1"]', 420)]), ('newsletter', []), ('newsletter', [('[data-a=nlopen]', 250)]), ('newsletter', [('[data-a=nlopen]', 250), ('[data-a=nlhand]', 250), ('[data-a=nlmore]', 250)]),
+  ('offers', [('[data-a=demo][data-v="offers:1"]', 420), ('.v-opt >> nth=0', 420), ('[data-a=ofedit]', 250), ('[data-a=apsend]', 250)]),
+  ('social', []), ('social', [('[data-a=demo][data-v$=":1"]', 420)]), ('newsletter', []), ('newsletter', [('[data-a=nlopen]', 250)]), ('newsletter', [('[data-a=nlopen]', 250), ('[data-a=apsend]', 250)]),
   ('plan', []), ('plan', [('[data-a=occall]', 420)]), ('inhouse', []), ('inhouse', [('[data-a=demo][data-v="inhouse:1"]', 420)]), ('motion', []), ('motion', [('[data-a=demo][data-v$=":1"]', 420)]), ('motion', [('[data-a=demo][data-v$=":1"]', 420), ('.v-opt >> nth=3', 420)]),
-  ('website', []), ('website', [('[data-a=demo][data-v="website:0"]', 420), ('.v-opt >> nth=0', 420)]), ('brand', []), ('brand', [('.mxc >> nth=0', 250)]), ('brand', [('.mxc >> nth=1', 250)]), ('brand', [('.mxc >> nth=7', 250)]), ('read', [])]
+  ('website', []), ('website', [('[data-a=demo][data-v="website:0"]', 420), ('.v-opt >> nth=0', 420)]), ('brand', []), ('brand', [('.mxc >> nth=0', 250)]), ('brand', [('.mxc >> nth=1', 250)]), ('brand', [('.mxc >> nth=7', 250)]), ('read', []), ('approvals', []), ('start', [RFB]), ('start', [RFB, OPEN1]), ('start', [RFB, OPEN1, ('[data-a=apask]', 200)]), ('start', [ROPS, OPEN1]), ('inhouse', [('[data-a=demo][data-v="inhouse:0"]', 420), ('[data-a=apsend] >> nth=0', 250)]), ('approvals', [('[data-a=ruleadd]', 200)])]
 def main():
     global bad, errs, n
     srv = subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
@@ -25,7 +26,7 @@ def main():
                 for sel, w in steps: pg.click(sel); pg.wait_for_timeout(w)
             only = sys.argv[1] if len(sys.argv) > 1 else None
             for si, (route, steps) in enumerate(STATES):
-                if only and route != only: continue
+                if only and (si < int(only[5:]) if only.startswith('from:') else route != only): continue
                 setup(route, steps); items = pg.evaluate(LIST)
                 for it in items:
                     setup(route, steps); els = pg.evaluate(LIST)

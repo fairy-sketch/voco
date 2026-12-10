@@ -50,7 +50,7 @@ try:
           setup('newsletter', []); pg.fill('#nlin', 'jazz evening at Ultramarijn every Thursday'); pg.click('[data-a=nladd]'); pg.wait_for_timeout(200); add([x.replace('Jazz evening', '‹N›') for x in pg.evaluate(COLLECT)]); pg.click('[data-a=nlopen]'); pg.wait_for_timeout(300); add([x.replace('Jazz evening', '‹N›') for x in pg.evaluate(COLLECT)])
           save('pre')
         for si, (route, steps) in enumerate(STATES):
-            if str(si) in state['done']: continue
+            if str(si) in state['done'] or (os.environ.get('ONLY') and str(si) not in os.environ['ONLY'].split(',')): continue
             setup(route, steps); add(pg.evaluate(COLLECT)); items = pg.evaluate("() => [...document.querySelectorAll('#app [data-a], #pv [data-a], #app a[href^=\"#\"]')].filter(e => e.offsetParent !== null && !e.disabled).length")
             for i in range(items):
                 setup(route, steps)
