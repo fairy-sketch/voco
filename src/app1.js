@@ -152,7 +152,7 @@ V.social = () => { const plan = Object.entries(P.soc.plan);
    <section class="card2 know"><div class="sech"><h2>What Eadem keeps in mind</h2><span class="lbl">from your brand</span></div><div class="takes"><span>On Instagram the link goes in the bio</span><span>One message per post</span><span>Only your own photos</span><span>No price without a source</span></div>
     <div class="v-off"><span>Your channels have not been read yet. Once they are connected, Eadem learns what works for you.</span>${P.soc.conn ? '' : '<button class="bo sm" data-a="sconn">Connect channels</button>'}</div></section></div>`; };
 
-/* ================= Offers and packages: the page is the heart of the offer ================= */
+/* ================= Offers: the page is the heart of the offer ================= */
 const slug = tk => T(tk).name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 RES.offers = z => { const t = T(z.topic), open = openOf(z.topic);
   return `<div class="v-res wide"><div class="v-stage"><div class="v-page" style="width:100%">${sc(pgAll(z.topic, { lead:z.sel.lead, goal:z.ans }), 1200)}</div></div>
@@ -193,7 +193,7 @@ function ofEditor(){ const c = P.of, t = T(c.tk), o = { lead:c.lead, goal:c.goal
      <div class="v-sugs"><button class="ch" data-a="ofsug" data-v="short">${c.shorter ? 'Longer' : 'Shorter'}</button>${c.faq && !c.off.faq ? '' : '<button class="ch" data-a="ofsug" data-v="faq">Add «Good to know»</button>'}<button class="ch" data-a="ofsug" data-v="lead">Other headline</button></div>
      <div class="v-pin"><input id="ofin" class="${c.err ? 'err' : ''}" placeholder="What should change?" data-enter="ofsay"><button class="bb sm" data-a="ofsay">Send</button></div>${c.err ? '<span class="v-err">Write what should change, or pick a suggestion.</span>' : ''}</aside></div></div>`; }
 V.offers = () => { if (P.of) return ofEditor(); const n = OCC.items.length, done = Object.keys(P.occ.done).length, left = Math.round((OCC.date - TODAY) / 864e5);
-  return `<div class="col" style="max-width:980px">${flashHtml()}${hello('Offers and packages', CH.offers.sub)}${maker('offers')}
+  return `<div class="col" style="max-width:980px">${flashHtml()}${hello('Offers', CH.offers.sub)}${maker('offers')}
    <section class="sec"><div class="sech"><h2>With a date</h2><span class="lbl">planned around the day</span></div><div class="cpcs">
     <div class="cpc"><div class="thumb">${sc(pgAll('nye'), 1200)}</div><div class="sugt"><b>NYE Party</b><span class="lbl">Thursday 31 December · ${left} days to go · ${done} of ${n} pieces ready</span><span class="lbl">Before, on the night and after: posts, newsletter, lobby screen, table cards, video</span><div class="v-bar"><i style="width:${Math.round(done / n * 100)}%"></i></div><a class="bb sm" href="#plan" style="align-self:flex-start;text-decoration:none">Open the plan</a></div></div>
     <div class="cpc"><div class="thumb">${sc(pgAll('lpc'), 1200)}</div><div class="sugt"><b>Le Petit Chef</b><span class="lbl">Every Friday and Saturday · weekly pattern</span><span class="lbl">Table cards from Wednesday, a post on Friday morning, a story on Saturday</span><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="bo sm" data-a="pv" data-v="in:lpc:{&quot;fmt&quot;:&quot;table&quot;}">Table card</button><button class="bo sm" data-a="pv" data-v="post:lpc:{&quot;vi&quot;:1}">Friday post</button></div></div></div></div></section>

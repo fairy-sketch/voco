@@ -137,7 +137,7 @@ const PAGES_READ = [['Home','/','1 page'],['Rooms and suites','/suites-rooms/','
 
 /* ================= Our brand: seven questions ================= */
 const MX = [
-  { id:'say', n:1, kat:'Foundation', t:'What we say', d:'Who voco The Hague is and how it sounds: role, lines, facts, voice and how guests are addressed.', pct:88, need:'American or British spelling? The site uses both.', act:'Choose a spelling', into:['Offers and packages','Social media','Newsletter','In-house','Website'],
+  { id:'say', n:1, kat:'Foundation', t:'What we say', d:'Who voco The Hague is and how it sounds: role, lines, facts, voice and how guests are addressed.', pct:88, need:'American or British spelling? The site uses both.', act:'Choose a spelling', into:['Offers','Social media','Newsletter','In-house','Website'],
     items:[['VOCO THE HAGUE IN ONE SENTENCE','A design hotel in a former bank building in the Royal Quarter: the reassurance of a big name, without the formality.', SITE + ' · Home','Opens every longer text and sets the angle for short ones.'],
       ['LINES','«Where city meets beach» · «An urban home for the curious explorer» · «Come on in»', SITE + ' · Home and Come on in','Used as they are, never rewritten. One per piece at most.'],
       ['FACTS','Former bank building · Royal Quarter, near Noordeinde Palace · five years in The Hague in 2026 · events for up to 300 guests · Green Key Gold', SITE + ' · Meeting and Event, Explorer, Sustainability','A figure only goes out with its source. These are the ones that have one.'],
@@ -157,14 +157,14 @@ const MX = [
       ['MAREKE WATSON','General Manager', SITE + ' · Career','Quoted on the career page. Still current?'],
       ['THE CAPTAIN','The voice of Ultramarijn Wonderbar', SITE + ' · Dining','A character, not a person. Only speaks for the bar.'],
       ['OUR HOSTS','No names on the site yet', 'Rule','Until portraits are here it says «Photo to follow». Invented people never appear.']] },
-  { id:'who', n:4, kat:'Audiences', t:'Who we talk to', d:'Who voco The Hague wants to reach, what brings them here and how to talk to them.', pct:80, need:'Real guest questions make every audience more precise.', act:'Add a guest question', into:['Offers and packages','Social media','Newsletter'],
+  { id:'who', n:4, kat:'Audiences', t:'Who we talk to', d:'Who voco The Hague wants to reach, what brings them here and how to talk to them.', pct:80, need:'Real guest questions make every audience more precise.', act:'Add a guest question', into:['Offers','Social media','Newsletter'],
     items:[['CITY EXPLORERS','Couples and friends on a weekend: museums, the palace, the beach', SITE + ' · Home and Explorer','Get the city first, the room second.'],
       ['BUSINESS GUESTS','Here for meetings in the city, want it simple and close', SITE + ' · Contact and Rooms','Short, factual, with times and distances that are confirmed.'],
       ['EVENT PLANNERS','Board meetings, receptions, weddings', SITE + ' · Meeting and Event','Hear about spaces and the team, never about room rates.'],
       ['LOCALS','Come for Botanica, Ultramarijn and Le Petit Chef', SITE + ' · Dining and offers','Get the evening, not the hotel.'],
       ['FAMILIES AND PET OWNERS','Connecting rooms, the pet package', SITE + ' · Rooms and offers','Practical first: what is in the room, what it costs.'],
       ['IHG ONE REWARDS MEMBERS','Book direct, collect points', SITE + ' · offers','Member rates are named as such, with their end date.']] },
-  { id:'places', n:5, kat:'Places', t:'Our places', d:'Every place in the house with its name, its hours and what happens there.', pct:82, need:'Atrium has no hours, and De Grutto has no capacity on the site.', act:'Add a fact sheet', into:['In-house','Offers and packages','Website'],
+  { id:'places', n:5, kat:'Places', t:'Our places', d:'Every place in the house with its name, its hours and what happens there.', pct:82, need:'Atrium has no hours, and De Grutto has no capacity on the site.', act:'Add a fact sheet', into:['In-house','Offers','Website'],
     items:[['BOTANICA','Breakfast Mon–Fri 6:30–10:30, Sat–Sun 7:00–11:00 · lunch daily 12:00–16:00 · +31 70 218 5710', SITE + ' · Dining','Every sign and every offer takes its hours from here.'],
       ['ULTRAMARIJN WONDERBAR','Sun–Thu 15:30–00:00, Fri–Sat 15:30–01:00 · +31 70 218 5705', SITE + ' · Dining','Dark, nautical, cocktails. Gets its own image style.'],
       ['ATRIUM','Private dining under the tree, garden terrace', SITE + ' · Dining, image captions','No hours on the site yet.'],
@@ -230,7 +230,7 @@ const NL_DEMO = [
 
 /* Channels: navigation comes from this list, as for every company */
 const CH = {
-  offers:{ name:'Offers and packages', icon:'M4 10l12-5v14L4 14zM4 10v4', q:'What is the offer?', ph:'e.g. Sleep and Dine for January weekends', sub:'One offer, all media: the page on ' + SITE + ', plus newsletter item, post, lobby screen and table card. If the offer has a date, Eadem plans everything around it.',
+  offers:{ name:'Offers', icon:'M4 10l12-5v14L4 14zM4 10v4', q:'What is the offer?', ph:'e.g. Sleep and Dine for January weekends', sub:'One offer, all media: the page on ' + SITE + ', plus newsletter item, post, lobby screen and table card. If the offer has a date, Eadem plans everything around it.',
     demos:[['NYE Party','nye','NYE Party on 31 December, everything for it'],['Sleep and Dine','sleepdine','Sleep and Dine for quiet January weekends'],['Pet package','pet','Pet package: dogs and cats welcome'],['Every Drop Counts Room','drop','Every Drop Counts Room with Made Blue']], steps:['Structure','Texts','Booking','Brand check'] },
   social:{ name:'Social media', icon:'M7 3h10v18H7zM10 18h4', q:'What do you want to post about?', ph:'e.g. a post about the NYE party, for locals', sub:'Posts for Instagram, LinkedIn and Facebook, written per channel and designed in your look.',
     demos:[['NYE party','nye','A post about the NYE party, for locals'],['Le Petit Chef','lpc','Le Petit Chef, every Friday and Saturday'],['Pet package','pet','Dogs and cats are welcome, pet package'],['Royal Christmas Fair','fair','The Royal Christmas Fair is on, link to our guide']], steps:['Idea','Text','Image','Brand check'] },
