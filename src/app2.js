@@ -1,10 +1,10 @@
 /* ================= Newsletter: you collect, Eadem writes ================= */
-function nlAdd(text){ const z = P.nl, tk = findTopic(text); z.err = '';
+function nlAdd(text){ const z = P.nl; z.err = ''; const tk = text.trim() ? (findTopic(text) || customTopic(text)) : null;
   if (!text.trim()){ z.err = 'Write what should go in, or paste a link.'; return; }
-  if (!tk){ z.err = 'Eadem has not read anything about this on ' + SITE + ' yet. In this preview it writes from what is on your site today.'; return; }
+  if (!tk){ z.err = 'Tell Eadem a little more. A name for it is enough.'; return; }
   if (z.items.some(x => x.topic === tk)){ flash(T(tk).name + ' is already in this issue'); return; }
   z.items.push({ id:'n' + Date.now(), topic:tk, form:'short', neu:true }); z.handed = false;
-  flash('Added: ' + T(tk).name + '. Written from your note and the page on ' + SITE + '.'); }
+  flash(T(tk).custom ? 'Added: ' + T(tk).name + '. What Eadem does not know yet is marked.' : 'Added: ' + T(tk).name + '. Written from your note and the page on ' + SITE + '.'); }
 A.nladd = () => { const el = document.getElementById('nlin'); nlAdd(el ? el.value : ''); if (el && !P.nl.err) el.value = ''; };
 A.nldemo = i => { const d = NL_DEMO[+i], el = document.getElementById('nlin'); P.nl.err = ''; typeInto(el, d[1], () => { nlAdd(d[1]); if (el) el.value = ''; render(); }); };
 A.nlopen = () => { P.nl.open = true; window.scrollTo(0, 0); };
@@ -47,7 +47,7 @@ A.occprice = v => { if (v === 'none'){ P.occ.price = 'none'; answer('nyeprice', 
 V.plan = () => { const z = P.occ, n = OCC.items.length, ready = Object.keys(z.done).length, left = Math.round((OCC.date - TODAY) / 864e5), price = ansOf('nyeprice');
   const card = (x, k) => `<div class="plc ${z.done[k] ? 'done' : ''}"><span class="ic">${svg(CH[x.ch].icon)}</span><span class="t"><b>${x.t}</b><span>${x.d}</span><span class="when">${occWhen(x.off)}</span></span>${z.done[k] ? `<button class="bo sm" data-a="occview" data-v="${k}">View</button>` : `<button class="bo sm" data-a="occone" data-v="${k}"${z.busy[k] ? ' disabled' : ''}>${z.busy[k] ? '…' : 'Build'}</button>`}</div>`;
   return `<div class="col" style="max-width:1160px">${flashHtml()}<div class="hello"><a class="back" href="#offers" style="text-decoration:none">${svg(BACK, 16)}Offers and packages</a><span class="lbl">Offer with a date · read on ${OCC.src}</span><h1 style="margin:0">${OCC.title}</h1><p class="sub">An evening like this needs more than one post: invite, remind, guide people on the night and say thank you. That makes ${n} pieces with the same facts, in your brand. You only decide what goes out.</p></div>
-   <div class="plq ${price || z.price === 'none' ? 'ok' : ''}">${price ? `<span class="t"><b>Thursday 31 December · tickets ${esc(price)}</b><span>${left} days to go. The price now stands in every piece. Change it here and it changes everywhere.</span></span><button class="bo sm" data-a="occprice" data-v="reset">Change</button>`
+   <div class="plq ${price || z.price === 'none' ? 'ok' : ''}">${price ? `<span class="t"><b>Thursday 31 December · tickets <span data-noi18n>${esc(price)}</span></b><span>${left} days to go. The price now stands in every piece. Change it here and it changes everywhere.</span></span><button class="bo sm" data-a="occprice" data-v="reset">Change</button>`
      : z.price === 'none' ? `<span class="t"><b>Thursday 31 December · no price in the pieces</b><span>${left} days to go. Every piece links to the tickets on amsterdamnye.com instead.</span></span><button class="bo sm" data-a="occprice" data-v="reset">Change</button>`
      : `<span class="t"><b>Should the pieces name a ticket price?</b><span>Your NYE page gives none. Without one, every piece links to the tickets instead. Eadem does not guess prices.</span>${z.perr ? '<span class="v-err">Enter the price, or leave it out.</span>' : ''}</span><button class="bb sm" data-a="occprice" data-v="none">Leave it out</button><input id="occp" placeholder="e.g. from € …" aria-label="Ticket price" data-enter="occprice:set"><button class="bo sm" data-a="occprice" data-v="set">Insert</button>`}</div>
    <div class="plgrid">${OCC.phases.map((p, i) => `<section class="plcol"><div class="plh"><b>${p[0]}</b><span class="lbl" style="margin:0">${p[1]}</span></div>${OCC.items.map((x, k) => x.ph === i ? card(x, k) : '').join('')}</section>`).join('')}</div>
@@ -72,8 +72,8 @@ V.website = () => { const w = P.web, list = FIXES.filter(f => !w.skip[f.id]), op
    <section class="sec"><div class="sech"><h2>${open ? open + (open === 1 ? ' spot' : ' spots') + ' found that do not add up' : 'Everything adds up'}</h2><span class="lbl">last read: today · each one checked on the live page</span></div>
     <div class="fixes">${list.map(f => { const done = w.fixed[f.id], need = f.needs && !ansOf(f.needs);
       return `<div class="fixc${done ? ' done' : ''}"><div class="fixt"><b>${esc(f.t)}</b><span>${esc(f.d)}</span><span class="where">Affects: <a href="${U(f.url)}" target="_blank" rel="noopener">${esc(f.ut)} ↗</a> · <button class="lk" data-a="wsctx" data-v="${f.id}">What is it about?</button></span></div>
-       ${w.ctx[f.id] ? `<div class="v-ctx"><span>${esc(f.ctx)}</span><div class="snip">${f.snip}</div>${need ? openQ(f.needs) : ''}</div>` : ''}
-       <div class="ba"><span class="b">${esc(f.b)}</span><span class="arr">→</span><span class="a2">${fill(esc(f.a))}</span></div>
+       ${w.ctx[f.id] ? `<div class="v-ctx"><span>${esc(f.ctx)}</span><div class="snip" data-noi18n>${f.snip}</div>${need ? openQ(f.needs) : ''}</div>` : ''}
+       <div class="ba" data-noi18n title="Quoted from the English page"><span class="b">${esc(f.b)}</span><span class="arr">→</span><span class="a2">${fill(esc(f.a))}</span></div>
        <div style="display:flex;gap:6px">${done ? `<span class="pl found">Prepared as a draft</span><button class="bo sm" data-a="wsundo" data-v="${f.id}">Undo</button>` : `<button class="bb sm" data-a="wsfix" data-v="${f.id}">${f.btn || 'Use it'}</button><button class="bo sm" data-a="wsskip" data-v="${f.id}">Ignore</button>`}</div></div>`; }).join('')}</div>
     ${skipped.length ? `<div class="v-off"><span>Ignored:</span>${skipped.map(f => `<button class="lk" data-a="wsundo" data-v="${f.id}">${esc(f.t)} · bring back</button>`).join('')}</div>` : ''}</section>
    <section class="sec"><div class="sech"><h2>What Eadem reads every week</h2><span class="lbl">${SITE}</span></div><div class="v-list">${PAGES_READ.map(p => `<div class="r"><span class="t"><b>${p[0]}</b><span>${SITE}${p[1]} · ${p[2]}</span></span><span class="v-dot on">read</span><a class="bo sm" href="${U(p[1])}" target="_blank" rel="noopener" style="text-decoration:none">Open ↗</a></div>`).join('')}</div></section>
@@ -172,7 +172,7 @@ function morphNode(a, b){ if (a.nodeType !== b.nodeType || a.nodeName !== b.node
 function morphKids(a, b){ const ac = [...a.childNodes], bc = [...b.childNodes];
   for (let i = 0; i < bc.length; i++){ if (i < ac.length) morphNode(ac[i], bc[i]); else a.appendChild(bc[i]); }
   for (let i = bc.length; i < ac.length; i++) ac[i].remove(); }
-function setHTML(el, html){ if (!el) return; const t = document.createElement(el.nodeName === 'MAIN' ? 'main' : 'div'); t.innerHTML = html; morphKids(el, t); }
+function setHTML(el, html){ if (!el) return; const t = document.createElement(el.nodeName === 'MAIN' ? 'main' : 'div'); t.innerHTML = html; i18nTree(t); morphKids(el, t); }
 function fit(){ for (const el of document.querySelectorAll('.sc')){ const pc = el.firstElementChild, w = +el.dataset.w; if (!pc || !w || !el.clientWidth) continue; const k = el.clientWidth / w; pc.style.transform = 'scale(' + k + ')';
     const fixed = el.closest('.thumb, .v-thumbh'); if (fixed){ pc.style.top = Math.max(0, Math.round((el.clientHeight - pc.offsetHeight * k) / 2)) + 'px'; } else el.style.height = Math.round(pc.offsetHeight * k) + 'px'; } }
 const ROUTES = ['start','offers','plan','social','newsletter','inhouse','motion','website','brand','read'];
@@ -194,6 +194,7 @@ document.addEventListener('change', e => { const k = e.target.dataset && e.targe
 document.getElementById('newbtn').addEventListener('click', () => { setTimeout(() => { const el = document.getElementById('uin'); if (el) el.focus(); }, 80); });
 /* Photos: hosted on its own domain the dummy loads them from the hotel's site. Inside a Claude artifact remote images are blocked, so the slots stay labelled. */
 (() => { const im = new Image(); im.onload = () => { P.remote = true; render(); }; im.src = U(PHOTO.facade.u); })();
+i18nShell(); document.documentElement.lang = P.lang; for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === P.lang));
 render();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 window.addEventListener('load', fit);

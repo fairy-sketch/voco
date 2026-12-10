@@ -25,7 +25,24 @@ const flashHtml = () => P.flash ? `<div class="flash" role="status">${esc(P.flas
 const FAST = stored('eadem_fast') ? .04 : 1; /* tests run the same flows with short timers */
 function later(ms, ok, fn){ setTimeout(() => { if (ok()){ fn(); render(); } }, ms * FAST); }
 function answer(k, v){ if (v == null || v === '') delete P.ans[k]; else P.ans[k] = v; store('eadem_voco_ans', JSON.stringify(P.ans)); }
-const findTopic = text => { const s = ' ' + String(text).toLowerCase() + ' '; return TOPIC_ORDER.find(k => TOPICS[k].kw.some(w => s.includes(w))) || null; };
+/* A sentence about something Eadem has not read: it builds from the sentence, takes place and time from it, and asks only for what is still missing. */
+const PLACES = ['Botanica','Ultramarijn','Atrium','De Grutto','the vault','the garden'];
+const WHEN_RX = /\b((every|each|elke|iedere)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)|(on\s+)?\d{1,2}\s+(january|february|march|april|may|june|july|august|september|october|november|december|januari|februari|maart|mei|juni|juli|augustus|oktober)(\s+\d{4})?(,?\s+\d{1,2}[:.]\d{2})?)\b/i;
+function customTopic(text){ let s = String(text).trim(), when = null, where = null;
+  const w = s.match(WHEN_RX); if (w){ when = w[0].replace(/^on\s+/i, ''); when = when.charAt(0).toUpperCase() + when.slice(1); s = s.replace(w[0], ' '); }
+  for (const p of PLACES){ const re = new RegExp('\\s*\\b(at|in|op)\\s+(the\\s+|het\\s+|de\\s+)?' + p.replace(/^the /, '') + '\\b', 'i'); if (re.test(s)){ where = p.replace(/^the /, 'The '); s = s.replace(re, ' '); break; } }
+  const name = s.replace(/^\s*(please\s+)?(make\s+|create\s+|i need\s+|we need\s+)?(a |an |the |een |de |het )?(new )?(instagram |social )?(post|story|table card|tafelkaart|lobby screen|screen|poster|teaser video|teaser|video|page|offer page|offer|newsletter item|item|card|bericht|pagina)\s*(about|for|on|over|voor)?\s*/i, '').replace(/[,.;:!?].*$/, '').replace(/\s+(for|voor)\s+(locals|guests|families|business guests|our guests|gasten|buurtbewoners)\s*$/i, '').replace(/\s+/g, ' ').trim();
+  const words = name.split(' ').filter(Boolean); if (!/[a-z]/i.test(name) || (words.length < 2 && name.length < 8) || /^(hi|hello|hallo|hey|test|help)$/i.test(name)) return null;
+  const N = name.charAt(0).toUpperCase() + name.slice(1), k = 'c' + (++customTopic.n);
+  TOPICS[k] = { name:N, kind:'Event', custom:true, photo:where === 'Ultramarijn' ? 'ultramarijn' : where === 'Botanica' ? 'botanica' : 'facade', page:'/', kicker:when || 'At voco The Hague', hooks:[N + '.', 'Save the date: ' + N + '.', N + ', at voco The Hague.'],
+    line:N + ' at voco The Hague, in the heart of the Royal Quarter.', short:'In the heart of the Royal Quarter.', facts:[['When','{' + k + 'w}'],['Where','{' + k + 'p}']], cta:['Find out more', SITE], url:SITE, open:[k + 'w', k + 'p'], kw:[],
+    chips:['From your sentence', N, when || 'date not known yet', where || 'place not known yet'] };
+  OPEN[k + 'w'] = { q:'When is it?', why:'Your sentence has no date, and Eadem does not guess one.', ph:'e.g. Saturday 14 February, 19:00', label:'When' };
+  OPEN[k + 'p'] = { q:'Where in the house?', why:'Botanica, Ultramarijn, Atrium or De Grutto?', ph:'e.g. Botanica', label:'Where' };
+  if (when) P.ans[k + 'w'] = when; if (where) P.ans[k + 'p'] = where;
+  return k; }
+customTopic.n = 0;
+const findTopic = text => { const s = String(text).toLowerCase(); return TOPIC_ORDER.find(k => TOPICS[k].kw.some(w => new RegExp('(^|[^a-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(s))) || null; };
 const chOf = text => { const s = ' ' + String(text).toLowerCase() + ' '; return ['inhouse','motion','newsletter','social','website','offers'].find(k => CH_KW[k].some(w => s.includes(w))) || null; };
 const openOf = tk => T(tk).open.filter(k => !ansOf(k));
 const checkLine = t => `<span class="okline"><i>✓</i><span>${t}</span></span>`;
@@ -39,23 +56,23 @@ const ASK = {
   inhouse:(t, z) => IN_OF(z.text) ? null : ({ q:'Where will it be?', opts:[['On the table','A6 card with QR code', t.kind === 'Event' ? 1 : 0],['Lobby screen','1920 × 1080, readable from two metres'],['In the lift','A3 poster'],['In the room','A5 card', t.kind === 'Offer' ? 1 : 0]] }),
   motion:() => ({ q:'Which format?', opts:[['Portrait 9:16','Reel and story'],['Feed 4:5','Instagram and Facebook feed'],['Landscape 16:9','Lobby screen and website'],['All formats','9:16, 4:5 and 16:9 in one go']] }),
   website:(t) => ({ q:'What should visitors do on the page?', opts:t.kind === 'House' ? [['Send an enquiry','A short form to the events team', 1],['Call','The number, large, at the top'],['Download the fact sheet','As soon as you have added one']] : [['Book the rate','The button opens the booking with the rate selected', 1],['Ask for a quote','A short form to reservations']] }) };
-function mkStart(ch, text, tk){ const topic = tk || findTopic(text), z = P.mk[ch] = { ph:topic ? 'think' : 'none', text, topic, step:0, ans:null, sel:{ hook:0, vi:0, lead:0 } };
-  P.err[ch] = false; if (ch === 'offers') P.of = null; if (!topic) return;
+function mkStart(ch, text, tk){ const topic = tk || findTopic(text) || customTopic(text), z = P.mk[ch] = { ph:topic ? 'think' : 'none', text, topic, step:0, ans:null, sel:{ hook:0, vi:0, lead:0 } };
+  P.err[ch] = false; if (ch === 'offers') P.of = null; if (!topic) return; if (T(topic).custom) z.custom = true;
   later(650, () => P.mk[ch] === z, () => { const a = ASK[ch] && ASK[ch](T(topic), z); if (a){ z.ph = 'ask'; z.ask = a; } else { if (ch === 'inhouse') z.fmt = IN_OF(z.text); mkBuild(ch, z); } }); }
 function mkBuild(ch, z){ z.ph = 'build'; z.step = 0; const n = CH[ch].steps.length, dur = ch === 'motion' ? 700 : 620;
   const tick = () => later(dur, () => P.mk[ch] === z && z.ph === 'build', () => { z.step++; if (z.step >= n) z.ph = 'done'; else tick(); }); tick(); }
-A.make = ch => { const el = document.getElementById('in-' + ch), text = (el ? el.value : '').trim(); if (!text){ P.err[ch] = true; if (el) el.focus(); return; } mkStart(ch, text); };
+A.make = ch => { const el = document.getElementById('in-' + ch), text = (el ? el.value : '').trim(); if (!text){ P.err[ch] = true; if (el) el.focus(); return; } const z0 = P.mk[ch]; if (z0 && z0.ph === 'done' && tr(z0.text) === text){ flash('Already built from this sentence. Change the sentence, or pick another option below.'); return; } if (z0 && z0.ph === 'ask' && tr(z0.text) === text){ flash('One answer first: ' + z0.ask.q); return; } mkStart(ch, text); };
 A.demo = v => { const [ch, i] = v.split(':'), d = CH[ch].demos[+i], el = document.getElementById('in-' + ch); P.mk[ch] = null; P.err[ch] = false; typeInto(el, d[2], () => { mkStart(ch, d[2], d[1]); render(); }); };
 A.mkans = v => { const [ch, i] = v.split(':'), z = P.mk[ch]; if (!z || z.ph !== 'ask') return; z.ans = z.ask.opts[+i][0];
   if (ch === 'inhouse') z.fmt = ['table','screen','lift','room'][+i]; if (ch === 'motion'){ z.fmt = ['9:16','4:5','16:9','9:16'][+i]; z.all = +i === 3; } mkBuild(ch, z); };
 A.mkreset = ch => { P.mk[ch] = null; const el = document.getElementById('in-' + ch); if (el){ el.value = ''; el.focus(); } };
 A.sel = v => { const a = v.indexOf(':'), b = v.indexOf(':', a + 1), ch = v.slice(0, a), k = v.slice(a + 1, b), i = v.slice(b + 1), z = P.mk[ch]; if (z) z.sel[k] = isNaN(+i) ? i : +i; };
-function typeInto(el, text, done){ if (!el){ done(); return; } clearInterval(typeInto.t); el.value = ''; el.focus(); let i = 0; typeInto.t = setInterval(() => { i += FAST < 1 ? 999 : 2; el.value = text.slice(0, i); if (i >= text.length){ clearInterval(typeInto.t); setTimeout(done, 220 * FAST); } }, 16); }
+function typeInto(el, text, done){ if (!el){ done(); return; } clearInterval(typeInto.t); text = tr(text); el.value = ''; el.focus(); let i = 0; typeInto.t = setInterval(() => { i += FAST < 1 ? 999 : 2; el.value = text.slice(0, i); if (i >= text.length){ clearInterval(typeInto.t); setTimeout(done, 220 * FAST); } }, 16); }
 function maker(ch){ const c = CH[ch], z = P.mk[ch], e = P.err[ch]; let body;
   if (!z) body = `<div class="dumpf"><span class="lbl">Examples:</span>${c.demos.map((d, i) => `<button class="ch" data-a="demo" data-v="${ch}:${i}">${esc(d[0])}</button>`).join('')}</div>`;
-  else if (z.ph === 'none') body = `<div class="v-none"><span><b>Eadem has not read anything about this on ${SITE} yet.</b> In this preview it builds from what is on your site today. Try one of these:</span><div class="dumpf">${c.demos.map((d, i) => `<button class="ch" data-a="demo" data-v="${ch}:${i}">${esc(d[0])}</button>`).join('')}</div></div>`;
+  else if (z.ph === 'none') body = `<div class="v-none"><span><b>Tell Eadem a little more.</b> A name for it is enough, for example «Valentine’s dinner at Botanica». Or start from one of these:</span><div class="dumpf">${c.demos.map((d, i) => `<button class="ch" data-a="demo" data-v="${ch}:${i}">${esc(d[0])}</button>`).join('')}</div></div>`;
   else { const t = T(z.topic), chips = t.chips.concat(z.fmt && ch === 'inhouse' ? [IN_FMT[z.fmt][0]] : [], z.ans ? [z.ans] : []);
-    body = `<div class="mkchips"><span class="lbl">${z.ph === 'think' ? 'One moment …' : 'Understood'}</span>${z.ph === 'think' ? '' : chips.map(x => `<span class="pl found">${esc(x)}</span>`).join('')}</div>`;
+    body = `<div class="mkchips"><span class="lbl">${z.ph === 'think' ? 'One moment …' : 'Understood'}</span>${z.ph === 'think' ? '' : chips.map(x => `<span class="pl found">${esc(x)}</span>`).join('')}</div>${z.custom && z.ph !== 'think' ? `<div class="asnote">Nothing about this on ${SITE} yet. Eadem builds it from your sentence and marks what it does not know, instead of inventing it.</div>` : ''}`;
     if (z.ph === 'ask') body += `<div class="v-ask"><b>${esc(z.ask.q)}</b><div class="v-opts">${z.ask.opts.map((o, i) => `<button class="v-opt" data-a="mkans" data-v="${ch}:${i}">${o[2] ? '<em>Recommended</em>' : ''}<b>${esc(o[0])}</b><span>${esc(o[1])}</span></button>`).join('')}</div></div>`;
     if (z.ph === 'build') body += ch === 'motion' ? `<div class="v-load"><span><b>Building your video …</b></span><div class="v-bar"><i></i></div><span class="v-note">Script, scenes and animation come from your brand. This takes a moment.</span></div>` : `<div class="v-steps">${c.steps.map((s, i) => `<span class="${i < z.step ? 'ok' : i === z.step ? 'on' : ''}">${s}</span>`).join('')}</div>`;
     if (z.ph === 'done') body += RES[ch](z); }
@@ -99,14 +116,14 @@ function uGo(text, ch, tk){ const z = P.u = { think:true }; render();
   later(550, () => P.u === z, () => { const c = ch || chOf(text); if (!c){ z.think = false; z.ask = true; z.text = text; return; }
     z.think = false; z.und = { social:'a post for Instagram, LinkedIn and Facebook', offers:'an offer page with everything that goes with it', inhouse:'a piece for the house', motion:'a short video', website:'a page for your website', newsletter:'an item for the next newsletter' }[c];
     later(900, () => P.u === z, () => { P.u = {}; uOpen(c, text, tk); }); }); }
-function uOpen(c, text, tk){ location.hash = '#' + c; setTimeout(() => { if (c === 'newsletter'){ nlAdd(text); render(); return; } const el = document.getElementById('in-' + c); if (el) el.value = text; mkStart(c, text, tk); render(); }, 60); }
+function uOpen(c, text, tk){ location.hash = '#' + c; setTimeout(() => { if (c === 'newsletter'){ nlAdd(text); render(); return; } const el = document.getElementById('in-' + c); if (el) el.value = tr(text); mkStart(c, text, tk); render(); }, 60); }
 A.ugo = () => { const el = document.getElementById('uin'), text = (el ? el.value : '').trim(); if (!text){ P.u = { err:true }; if (el) el.focus(); return; } uGo(text); };
 A.udemo = i => { const d = START_DEMO[+i], el = document.getElementById('uin'); P.u = {}; typeInto(el, d[0], () => uGo(d[0], d[1], d[2])); };
 A.upick = c => { const text = P.u.text || ''; P.u = {}; uOpen(c, text); };
 A.mxgo = v => { P.mx.open = v; P.mx.keep = true; };
 
 /* ================= Social media ================= */
-function caption(tk, ch, hook, o = {}){ const t = T(tk), h = o.thanks ? 'Thank you for a night to remember.' : t.hooks[hook || 0]; return ch === 'Instagram' ? h + ' ' + t.short + ' Link in bio.' : h + ' ' + t.line.replace(/\{pet\}|\{royal\}/g, '') + ' ' + t.cta[0] + ': ' + t.cta[1]; }
+function caption(tk, ch, hook, o = {}){ const t = T(tk), h = tr(o.thanks ? 'Thank you for a night to remember.' : t.hooks[hook || 0]); return ch === 'Instagram' ? h + ' ' + tr(t.short) + ' ' + tr('Link in bio.') : h + ' ' + tr(t.line.replace(/\{pet\}|\{royal\}/g, '').replace(/\s+\./g, '.')) + ' ' + tr(t.cta[0]) + ': ' + t.cta[1]; }
 function feed(ch, tk, o, big){ const cap = esc(caption(tk, ch, o.hook, o)), img = `<div class="fimg">${sc(pcPost(tk, o), 1080)}</div>`;
   return ch === 'Instagram' ? `<div class="feed ig"><div class="fh">${AV()}<span><b>${BRAND.ig}</b></span></div>${img}<div class="ff"><span>♡</span><span>Comment</span></div><p class="fc"><b>${BRAND.ig}</b> ${cap}</p></div>`
     : `<div class="feed li"><div class="fh">${AV()}<span><b>${BRAND.li}</b><small>${ch === 'LinkedIn' ? 'Company page' : 'Facebook page'}</small></span></div><p class="fc">${cap}</p>${img}<div class="ff"><span>Like</span><span>Comment</span><span>Share</span></div></div>`; }
@@ -115,7 +132,7 @@ RES.social = z => { const t = T(z.topic), chs = ['Instagram','LinkedIn','Faceboo
   return `<div class="res2 reveal"><div class="resl">${chTabs(chs, cur, ['sel', 'social:pv'])}<div class="feedw">${feed(cur, z.topic, o)}</div></div>
    <div class="resr"><div class="rgrp"><span class="lbl">Opening</span>${t.hooks.map((h, i) => `<button class="ropt" data-a="sel" data-v="social:hook:${i}" aria-pressed="${z.sel.hook === i}">${esc(h)}</button>`).join('')}</div>
     <div class="rgrp"><span class="lbl">Image</span><div class="rimgs">${[0, 1, 2].map(i => `<button data-a="sel" data-v="social:vi:${i}" aria-pressed="${z.sel.vi === i}">${sc(pcPost(z.topic, { hook:z.sel.hook, vi:i }), 1080)}</button>`).join('')}</div></div>
-    ${checkLine('Checked: voice, colours, logo, one message' + (openOf(z.topic).length ? ', no price without a source' : ''))}
+    ${openGrp(z.topic)}${checkLine('Checked: voice, colours, logo, one message' + (openOf(z.topic).length ? ', nothing invented' : ''))}
     <div class="whenl"><span class="lbl">When</span><span class="whenrow"><input type="date" class="whend" id="mkd" value="${iso(day(1))}" aria-label="Date"><input type="time" class="whent" id="mkt" value="12:00" step="900" aria-label="Time"></span><span class="lbl">Instagram, LinkedIn and Facebook</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${planned ? `<span class="pl found">Scheduled · ${esc(P.soc.plan.mk.when)}</span>` : `<button class="bb" data-a="mkplan">Schedule</button>`}<button class="bo" data-a="copy" data-v="${esc(caption(z.topic, cur, z.sel.hook))}">Copy text</button><button class="bo" data-a="mkreset" data-v="social">New post</button></div>
     <span class="lbl conn" style="margin-top:-4px">Scheduling runs through your own Instagram, LinkedIn and Facebook access.</span></div></div>`; };
@@ -124,7 +141,7 @@ A.mkplan = () => { const z = P.mk.social, d = document.getElementById('mkd'), t 
 A.splan = i => { const p = SOC_PREP[+i]; P.soc.plan['p' + i] = { tk:p.topic, o:{ hook:p.hook, vi:p.vi }, when:fmtD(day(socOff(p))) + ', ' + p.time, ch:p.ch }; flash('Scheduled for ' + fmtD(day(socOff(p))) + ', ' + p.time + ' on ' + p.ch.join(' and ')); };
 A.sunplan = k => { delete P.soc.plan[k]; flash('Taken out of the plan'); };
 A.spv = v => { const [i, c] = v.split(':'); P.soc.pv[i] = c; };
-A.copy = v => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch(e){} flash('Text copied'); };
+A.copy = v => { try { navigator.clipboard.writeText(tr(v)).catch(() => {}); } catch(e){} flash('Text copied'); };
 A.sconn = () => { P.soc.conn = true; flash('In the product you sign in once with Instagram, LinkedIn and Facebook. In this preview nothing is connected.'); };
 V.social = () => { const plan = Object.entries(P.soc.plan);
   return `<div class="col" style="max-width:980px">${flashHtml()}${hello('Social media', CH.social.sub)}${maker('social')}
@@ -140,10 +157,10 @@ const slug = tk => T(tk).name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 RES.offers = z => { const t = T(z.topic), open = openOf(z.topic);
   return `<div class="v-res wide"><div class="v-stage"><div class="v-page" style="width:100%">${sc(pgAll(z.topic, { lead:z.sel.lead, goal:z.ans }), 1200)}</div></div>
    <div class="v-side"><div class="rgrp"><span class="lbl">Guiding idea · it then applies to every piece</span>${t.hooks.map((h, i) => `<button class="ropt" data-a="sel" data-v="offers:lead:${i}" aria-pressed="${z.sel.lead === i}">${esc(h)}</button>`).join('')}</div>
-    ${checkLine('Checked: brand, contrast, phone, facts with source' + (open.length ? ' · ' + open.length + (open.length === 1 ? ' fact' : ' facts') + ' open, marked yellow' : ''))}
+    ${openGrp(z.topic)}${checkLine('Checked: brand, contrast, phone, facts with source' + (open.length ? ' · ' + open.length + (open.length === 1 ? ' fact' : ' facts') + ' open, marked yellow' : ''))}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bb" data-a="ofedit">Open and adjust</button><button class="bo" data-a="mkreset" data-v="offers">New offer</button></div>
     ${z.topic === OCC.topic ? `<div class="asnote">This offer has a date. Eadem has planned ${OCC.items.length} pieces around 31 December: before, on the night and after. <a href="#plan" style="color:inherit;font-weight:600">Open the plan →</a></div>` : ''}
-    <span class="v-note">Lands as a draft in WordPress under ${SITE}/offers/${slug(z.topic)}/. You publish.</span></div></div>`; };
+    <span class="v-note">Lands as a draft in WordPress under <span data-noi18n>${SITE}/offers/${slug(z.topic)}/</span>. You publish.</span></div></div>`; };
 A.ofedit = () => { const z = P.mk.offers; if (!z) return; P.of = { tk:z.topic, lead:z.sel.lead, goal:z.ans, m:false, faq:false, shorter:false, order:['intro','incl','faq'], off:{}, log:[{ t:'The page is built from the offer on your site. Tell me what should change, or pick a suggestion.' }], done:false, more:false }; window.scrollTo(0, 0); };
 A.ofback = () => { P.of = null; };
 A.ofm = v => { P.of.m = v === '1'; };
@@ -161,6 +178,7 @@ A.ans = v => { const i = v.indexOf(':'), k = v.slice(0, i), val = v.slice(i + 1)
 A.ansin = k => { const el = document.getElementById('q-' + k), val = (el ? el.value : '').trim(); if (!val){ P.qerr = k; if (el) el.focus(); return; } P.qerr = null; answer(k, val); flash('Saved. It now appears in every piece for ' + (Object.values(TOPICS).find(t => t.open.includes(k)) || { name:'this topic' }).name + '.'); };
 A.ofdraft = () => { P.of.done = true; flash('Draft created in WordPress. Nothing is public until you publish it.'); };
 A.ofmore = () => { P.of.more = true; flash('Four pieces built from the same facts'); };
+const openGrp = tk => { const o = openOf(tk); return o.length ? `<div class="rgrp"><span class="lbl">Not known yet · marked yellow in the piece</span>${o.map(openQ).join('')}</div>` : ''; };
 function openQ(k){ const q = OPEN[k]; return `<div class="v-q"><b>${esc(q.q)}</b><span>${esc(q.why)}</span>${q.opts ? q.opts.map(o => `<button class="bo sm" data-a="ans" data-v="${k}:${o}">${o}</button>`).join('') : `<input id="q-${k}" class="${P.qerr === k ? 'err' : ''}" placeholder="${esc(q.ph)}" data-enter="ansin:${k}"><button class="bo sm" data-a="ansin" data-v="${k}">Insert</button>${P.qerr === k ? '<span class="v-err" style="flex-basis:100%">Enter it here, or leave it open. Until then the spot stays marked.</span>' : ''}`}</div>`; }
 function ofEditor(){ const c = P.of, t = T(c.tk), o = { lead:c.lead, goal:c.goal, m:c.m, shorter:c.shorter, faq:c.faq }, W = c.m ? 390 : 1200, open = openOf(c.tk);
   const mid = c.order.filter(id => (id !== 'faq' || c.faq) && !c.off[id]), off = Object.keys(c.off).filter(id => id !== 'faq' || c.faq);
@@ -188,7 +206,7 @@ RES.inhouse = z => { const t = T(z.topic), fmt = z.fmt || 'table', o = { hook:z.
    <div class="v-side"><div class="rgrp"><span class="lbl">Where</span><div class="v-tabs">${Object.keys(IN_FMT).map(k => `<button data-a="infmt" data-v="${k}" aria-pressed="${k === fmt}">${IN_FMT[k][0].replace('Poster for the lift', 'Lift').replace('Card for the room', 'Room').replace('Table card', 'Table').replace('Lobby screen', 'Lobby')}</button>`).join('')}</div></div>
     <div class="rgrp"><span class="lbl">Headline</span>${t.hooks.map((h, i) => `<button class="ropt" data-a="sel" data-v="inhouse:hook:${i}" aria-pressed="${z.sel.hook === i}">${esc(h)}</button>`).join('')}</div>
     ${fmt === 'room' ? '' : `<div class="rgrp"><span class="lbl">QR code to ${esc(t.cta[1])}</span><div class="v-tabs"><button data-a="sel" data-v="inhouse:qr:on" aria-pressed="${z.sel.qr !== 'off'}">With</button><button data-a="sel" data-v="inhouse:qr:off" aria-pressed="${z.sel.qr === 'off'}">Without</button></div></div>`}
-    ${checkLine('Checked: brand, one message' + (fmt === 'screen' ? ', readable from two metres' : ', 3 mm bleed') + (fmt !== 'room' && z.sel.qr !== 'off' ? ', QR code scans' : ''))}
+    ${openGrp(z.topic)}${checkLine('Checked: brand, one message' + (fmt === 'screen' ? ', readable from two metres' : ', 3 mm bleed') + (fmt !== 'room' && z.sel.qr !== 'off' ? ', QR code scans' : ''))}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bb" data-a="inout" data-v="${fmt}">${fmt === 'screen' ? 'Send to the lobby screen' : 'Print-ready PDF'}</button><button class="bo" data-a="mkreset" data-v="inhouse">New piece</button></div></div></div>`; };
 A.infmt = v => { const z = P.mk.inhouse; if (z) z.fmt = v; };
 A.inout = fmt => flash(fmt === 'screen' ? 'In the product this goes to your screen player with an end date. Nothing is sent from this preview.' : 'In the product you get a print PDF with bleed and print colours. This preview does not export.');
@@ -201,7 +219,7 @@ RES.motion = z => { const fmt = z.sel.fmt || z.fmt || '9:16', t = T(z.topic), cl
   return `<div class="v-res"><div class="v-stage ${cls}">${sc(pcMo(z.topic, fmt, { safe:z.sel.safe === 'on', paused:z.sel.play === 'off' }), MO_SIZE[fmt][0])}
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><div class="v-tabs">${Object.keys(MO_SIZE).map(k => `<button data-a="sel" data-v="motion:fmt:${k}" aria-pressed="${k === fmt}">${k}</button>`).join('')}</div><div class="v-tabs"><button data-a="sel" data-v="motion:play:${z.sel.play === 'off' ? 'on' : 'off'}" aria-pressed="false">${z.sel.play === 'off' ? '▶ Play' : '❚❚ Pause'}</button>${fmt === '9:16' ? `<button data-a="sel" data-v="motion:safe:${z.sel.safe === 'on' ? 'off' : 'on'}" aria-pressed="${z.sel.safe === 'on'}">Safe zone</button>` : ''}</div></div></div>
    <div class="v-side"><div class="rgrp"><span class="lbl">Storyboard · 10 seconds</span><div class="v-sb">${[['0:00','Opening'],['0:03','What and when'],['0:06','What to do']].map((s, i) => `<div>${sc(moScene(z.topic, fmt, i), MO_SIZE[fmt][0])}<b>${s[0]} · ${s[1]}</b></div>`).join('')}</div></div>
-    ${checkLine('Checked: colours, fonts, logo, facts as on the page' + (fmt === '9:16' ? ', text outside the areas Instagram covers' : ''))}
+    ${openGrp(z.topic)}${checkLine('Checked: colours, fonts, logo, facts as on the page' + (fmt === '9:16' ? ', text outside the areas Instagram covers' : ''))}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bb" data-a="moout" data-v="MP4${z.all ? ' in three formats' : ''}">Export MP4${z.all ? ' · all formats' : ''}</button><button class="bo" data-a="moout" data-v="GIF for the newsletter">GIF for the newsletter</button><button class="bo" data-a="mkreset" data-v="motion">New video</button></div>
     <span class="v-note">The video plays live here. Export to MP4 comes with the render engine.</span></div></div>`; };
 A.moout = v => flash('Export as ' + v + ' comes with the render engine. In this preview the video plays in the page.');
