@@ -18,7 +18,7 @@ function qr(text){ try { const q = qrcode(0, 'M'); q.addData('https://' + text.r
     return `<span class="vqr"><svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#121212"/></svg></span>`; } catch(e){ return ''; } }
 
 /* ---- Social post, 1080 × 1350. Three looks: photo, yellow, dark ---- */
-function pcPost(tk, o = {}){ const t = T(tk), h = o.text || t.hooks[o.hook || 0], vi = o.vi || 0, cta = o.thanks ? 'See you in 2027' : t.cta[0], kick = o.thanks ? 'Thank you' : t.kicker;
+function _pcPost(tk, o = {}){ const t = T(tk), h = o.text || t.hooks[o.hook || 0], vi = o.vi || 0, cta = o.thanks ? 'See you in 2027' : t.cta[0], kick = o.thanks ? 'Thank you' : t.kicker;
   if (vi === 0) return `<div class="vx" style="width:1080px;height:1350px;background:var(--vc);display:flex;flex-direction:column">${ph(o.thanks ? 'ultramarijn' : t.photo, 'flex:1')}
     <div style="padding:54px 64px 58px;display:flex;flex-direction:column;gap:20px"><span class="vk" style="font-size:24px;color:var(--vg)">${esc(kick)}</span><div class="vh" style="font-size:${fs(h, 88)}px">${esc(h)}</div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><span class="vbtn" style="height:74px;padding:0 42px;font-size:26px">${esc(cta)}</span>${LOGO(60)}</div></div></div>`;
@@ -31,7 +31,7 @@ function pcPost(tk, o = {}){ const t = T(tk), h = o.text || t.hooks[o.hook || 0]
 
 /* ---- Newsletter, 640 px. Built section by section so the editor can move them ---- */
 const mailHead = () => `<div class="vx" style="background:var(--vc);padding:30px 40px 26px;display:flex;justify-content:space-between;align-items:center">${LOGO(40)}<span class="vk" style="font-size:11px;color:var(--vg)">December at voco</span></div>`;
-function mailSec(it, i){ const t = T(it.topic), short = it.cut, body = short ? t.short : t.line, rows = factRows(t);
+function _mailSec(it, i){ const t = T(it.topic), short = it.cut, body = short ? t.short : t.line, rows = factRows(t);
   if (it.form === 'date' || i === 0) return `<div class="vx" style="background:#fff">${ph(t.photo, 'height:280px')}<div style="padding:34px 40px 38px;display:flex;flex-direction:column;gap:14px"><span class="vk" style="font-size:11.5px;color:var(--vg)">${esc(t.kicker)}</span><div class="vh" style="font-size:38px">${esc(t.hooks[0])}</div><p style="font-size:16.5px;line-height:1.55">${esc(body)}</p>
     ${short ? '' : `<div style="background:var(--vk);color:#fff;border-radius:14px;padding:6px 22px;font-size:15px">${rows.map((r, k) => `<div class="vrow" style="${k ? '' : 'border-top:0'}"><span>${esc(r[0])}</span><b>${r[1]}</b></div>`).join('')}</div>`}
     <span class="vbtn" style="height:48px;padding:0 28px;font-size:14px;align-self:flex-start;margin-top:6px">${esc(t.cta[0])}</span></div></div>`;
@@ -52,10 +52,10 @@ function pgSec(id, tk, o = {}){ const t = T(tk), m = !!o.m, W = m ? 390 : 1200, 
   if (id === 'book') return `<div class="vx" style="width:${W}px;background:var(--vy);padding:${m ? 30 : 56}px ${pad}px;display:flex;${m ? 'flex-direction:column;gap:16px' : 'justify-content:space-between;align-items:center;gap:40px'}"><div style="display:flex;flex-direction:column;gap:8px"><h2 class="vh" style="font-size:${m ? 26 : 40}px">${t.kind === 'Event' ? 'Coming?' : t.kind === 'House' ? 'Shall we plan it?' : 'Ready when you are.'}</h2><span style="font-size:${m ? 14.5 : 18}px">${esc(BRAND.tel)} · ${esc(BRAND.mail)}</span></div><span class="vbtn dk" style="height:${m ? 48 : 60}px;padding:0 ${m ? 26 : 38}px;font-size:${m ? 13.5 : 16}px;align-self:${m ? 'flex-start' : 'center'}">${esc(goal)}</span></div>`;
   return `<div class="vx" style="width:${W}px;background:var(--vk);color:#fff;padding:${m ? 26 : 44}px ${pad}px;display:flex;${m ? 'flex-direction:column;gap:14px' : 'justify-content:space-between;align-items:center'};font-size:${m ? 12 : 14}px">${LOGO(m ? 30 : 40, '#fff')}<span style="opacity:.75;max-width:${m ? 340 : 560}px;line-height:1.5">${esc(BRAND.addr)} · ${esc(BRAND.legal)}</span></div>`; }
 const PG_ORDER = ['nav','hero','intro','incl','faq','book','foot'];
-const pgAll = (tk, o = {}) => PG_ORDER.filter(id => id !== 'faq' || o.faq).map(id => pgSec(id, tk, o)).join('');
+const _pgAll = (tk, o = {}) => PG_ORDER.filter(id => id !== 'faq' || o.faq).map(id => pgSec(id, tk, o)).join('');
 
 /* ---- In-house: lobby screen, table card, lift poster, room card ---- */
-function pcIn(tk, fmt, o = {}){ const t = T(tk), h = o.text || (o.tonight ? 'Tonight: dinner, then the party.' : o.welcome ? 'Good evening. Here is how tonight goes.' : t.hooks[o.hook || 0]), code = o.qr === false ? '' : qr(t.url || U(t.page)), rows = factRows(t).slice(0, fmt === 'screen' && code && !o.tonight ? 2 : 3);
+function _pcIn(tk, fmt, o = {}){ const t = T(tk), h = o.text || (o.tonight ? 'Tonight: dinner, then the party.' : o.welcome ? 'Good evening. Here is how tonight goes.' : t.hooks[o.hook || 0]), code = o.qr === false ? '' : qr(t.url || U(t.page)), rows = factRows(t).slice(0, fmt === 'screen' && code && !o.tonight ? 2 : 3);
   if (fmt === 'screen') return `<div class="vx" style="width:1600px;height:900px;display:grid;grid-template-columns:1fr 1fr;background:var(--vk);color:#fff">${ph(t.photo, 'height:900px')}
     <div style="padding:64px 72px;display:flex;flex-direction:column;min-height:0"><div style="display:flex;justify-content:space-between;align-items:flex-start">${LOGO(50, '#fff')}${FINCH(88, '#F8B90D')}</div>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:22px"><span class="vk" style="font-size:21px;color:var(--vy)">${esc(o.tonight ? 'Tonight' : t.kicker)}</span><div class="vh" style="font-size:${fs(h, 80, 26)}px">${esc(h)}</div>
@@ -79,9 +79,14 @@ function moScene(tk, fmt, i){ const t = T(tk), [W, H] = MO_SIZE[fmt], wide = fmt
   if (i === 0) return `<div class="vx" style="width:${W}px;height:${H}px;background:var(--vy);padding:${top}px ${pad}px ${bot}px;display:flex;flex-direction:column;justify-content:center;gap:40px"><span class="in vk" style="font-size:${wide ? 30 : 34}px">${esc(t.kicker)}</span><div class="in vh" style="font-size:${fs(a, wide ? 190 : 170, 16)}px">${esc(a)}</div></div>`;
   if (i === 1) return `<div class="vx" style="width:${W}px;height:${H}px;background:var(--vk);color:#fff;position:relative">${ph(t.photo, `position:absolute;inset:0;opacity:.55`, 1)}<div style="position:absolute;inset:0;padding:${top}px ${pad}px ${bot}px;display:flex;flex-direction:column;justify-content:flex-end;gap:36px"><div class="in vh" style="font-size:${fs(b, wide ? 150 : 140, 18)}px">${esc(b)}</div><div class="in" style="font-size:${wide ? 40 : 44}px">${rows.map(r => `<div class="vrow" style="border-color:rgba(255,255,255,.4)"><span>${esc(r[0])}</span><b>${r[1]}</b></div>`).join('')}</div></div></div>`;
   return `<div class="vx" style="width:${W}px;height:${H}px;background:var(--vc);padding:${top}px ${pad}px ${bot}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:54px;text-align:center"><span class="in">${FINCH(wide ? 200 : 260)}</span><div class="in vh" style="font-size:${wide ? 110 : 120}px">${esc(t.name)}</div><span class="in vbtn" style="height:${wide ? 100 : 120}px;padding:0 ${wide ? 60 : 70}px;font-size:${wide ? 36 : 42}px">${esc(t.cta[0])}</span><span class="in">${LOGO(wide ? 70 : 84)}</span></div>`; }
-function pcMo(tk, fmt, o = {}){ const [W, H] = MO_SIZE[fmt]; return `<div class="v-mo${o.paused ? ' paused' : ''}" style="width:${W}px;height:${H}px">${[0, 1, 2].map(i => `<div>${moScene(tk, fmt, i)}</div>`).join('')}${o.safe && fmt === '9:16' ? '<div class="v-safe"></div>' : ''}</div>`; }
+function _pcMo(tk, fmt, o = {}){ const [W, H] = MO_SIZE[fmt]; return `<div class="v-mo${o.paused ? ' paused' : ''}" style="width:${W}px;height:${H}px">${[0, 1, 2].map(i => `<div>${moScene(tk, fmt, i)}</div>`).join('')}${o.safe && fmt === '9:16' ? '<div class="v-safe"></div>' : ''}</div>`; }
 
 /* One entry for previews: kind + options → html and its design width */
+const pcPost = (tk, o) => nix(_pcPost(tk, o), tk), pcIn = (tk, fmt, o) => nix(_pcIn(tk, fmt, o), tk), pcMo = (tk, fmt, o) => nix(_pcMo(tk, fmt, o), tk),
+  mailSec = (it, i) => nix(_mailSec(it, i), it.topic), pgAll = (tk, o) => nix(_pgAll(tk, o), tk);
+/* Dutch alcohol code (art. 32): every piece that advertises alcohol carries the NIX18 mark. */
+function nix(html, tk){ if (!alcoholOf(tk)) return html; const m = html.match(/^<div class="(vx|v-mo)[^"]*" style="([^"]*)"/); if (!m) return html; const w = +((m[2].match(/width:(\d+)px/) || [])[1] || 640), fs = Math.max(11, Math.round(w * .016));
+  return html.replace(/^(<div class="(?:vx|v-mo)[^"]*" style=")/, '$1position:relative;').replace(/^(<div [^>]*>)/, `$1<span class="vx-nix" style="font-size:${fs}px${w >= 1600 ? ';top:auto;bottom:3%;right:3%' : ''}">NIX18</span>`); }
 function pieceOf(kind, tk, o = {}){ if (kind === 'post') return [pcPost(tk, o), 1080];
   if (kind === 'in') return [pcIn(tk, o.fmt, o), IN_FMT[o.fmt][2]];
   if (kind === 'mo') return [pcMo(tk, o.fmt, o), MO_SIZE[o.fmt][0]];

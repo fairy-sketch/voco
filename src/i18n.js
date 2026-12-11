@@ -33,7 +33,8 @@ Object.assign(CH_KW, { social:CH_KW.social.concat(['bericht']), newsletter:CH_KW
 function i18nShell(){ for (const el of document.querySelectorAll('#newbtn, .v-side-note, a.ztech')){ if (el.dataset.en == null) el.dataset.en = el.textContent; el.textContent = tr(el.dataset.en); } }
 
 /* Approvals: sentences built from role names. Role names stay as they are, the rest is translated. */
-const AP_R = '(Marketing|F&B Manager|Operations Manager|Revenue Manager|Sales & Events)';
+const AP_N = 'Marketing|F&B Manager|Operations Manager|Revenue Manager|Meetings & Events|F&B Service Manager|Cluster Commercial Director|Cluster Senior Sales Manager|General Manager';
+const AP_R = '((?:' + AP_N + ')(?: \\(for (?:' + AP_N + ')\\))?)';
 const apThen = x => x.split(', then ').join(', daarna ');
 const AP_NL = [
   [new RegExp('^(.+) after ' + AP_R + '((?:, then ' + AP_R + ')*)$'), m => tr(m[1]) + ' na ' + m[2] + apThen(m[3])],
@@ -60,5 +61,14 @@ const AP_NL = [
   [/^Scheduled for (.+)$/, m => 'Ingepland voor ' + tr(m[1])],
   [/^! (.+): not known yet, marked yellow$/, m => '! ' + tr(m[1]) + ': nog niet bekend, geel gemarkeerd'],
   [/^(.+): you check the content\.$/, m => tr(m[1]) + ': jij controleert de inhoud.'],
-  [/^(.+): you give the final approval\.$/, m => tr(m[1]) + ': jij geeft de laatste goedkeuring.'] ];
-function i18nAp(core){ for (const [rx, f] of AP_NL){ const m = core.match(rx); if (m){ tr.inner = true; try { return f(m); } finally { tr.inner = false; } } } return null; }
+  [/^(.+): you give the final approval\.$/, m => tr(m[1]) + ': jij geeft de laatste goedkeuring.'],
+  [/^Stand-in: (.+) · reminder after 24 h, stand-in after 48 h$/, m => 'Vervanger: ' + m[1] + ' · herinnering na 24 uur, vervanger na 48 uur'],
+  [new RegExp('^' + AP_R + ' is away\\. ' + AP_R + ' gets the pieces\\.$'), m => m[1] + ' is afwezig. ' + m[2] + ' krijgt de stukken.'],
+  [new RegExp('^' + AP_R + ' is back\\.$'), m => m[1] + ' is weer terug.'],
+  [/^Needed by (.+?) · (.+)$/, m => 'Nodig op ' + tr(m[1]) + ' · ' + tr(m[2])],
+  [/^Fill this in first: (.+)\.$/, m => 'Vul dit eerst in: ' + tr(m[1]) + '.'],
+  [new RegExp('^' + AP_R + ' filled in: (.+)$'), m => { const l = Object.values(OPEN).map(o => o.label).find(x => m[2].startsWith(x + ' ')); return m[1] + ' heeft ingevuld: ' + (l ? tr(l) + m[2].slice(l.length) : m[2]); }],
+  [/^(.+\?) Only you can fill this in\.$/, m => tr(m[1]) + ' Alleen jij kunt dit invullen.'],
+  [new RegExp('^✓ ' + AP_R + ' checked these facts on (.+)$'), m => '✓ ' + m[1] + ' heeft deze feiten gecontroleerd op ' + tr(m[2])],
+  [new RegExp('^✓ ' + AP_R + ' already checked these facts$'), m => '✓ ' + m[1] + ' heeft deze feiten al gecontroleerd'] ];
+function i18nAp(core){ for (const [rx, f] of AP_NL){ const m = core.match(rx); if (m){ tr.inner = true; try { return f(m).replace(/ \(for /g, ' (voor '); } finally { tr.inner = false; } } } return null; }
